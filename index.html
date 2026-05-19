@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2048 Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="title">2048</h1>
+            <div class="scores">
+                <div class="score-box">
+                    <span class="score-label">分数</span>
+                    <span class="score-value" id="score">0</span>
+                </div>
+                <div class="score-box best">
+                    <span class="score-label">最高分</span>
+                    <span class="score-value" id="best-score">0</span>
+                </div>
+            </div>
+        </header>
+        
+        <div class="game-intro">
+            <p>使用 <strong>方向键</strong> 或 <strong>WASD</strong> 滑动方块</p>
+            <p>合并相同数字，获得 <strong>2048</strong>！</p>
+        </div>
+        
+        <main>
+            <div class="game-board" id="game-board">
+                <!-- 4x4 网格将由 JS 生成 -->
+            </div>
+            
+            <div class="game-overlay" id="game-overlay" style="display: none;">
+                <div class="overlay-content">
+                    <h2 id="overlay-title">游戏结束</h2>
+                    <p id="overlay-message">最终得分: <span id="final-score">0</span></p>
+                    <button class="new-game-btn" onclick="newGame()">再来一局</button>
+                </div>
+            </div>
+            
+            <div class="victory-overlay" id="victory-overlay" style="display: none;">
+                <div class="overlay-content">
+                    <h2>🎉 恭喜！</h2>
+                    <p>你达到了 <strong>2048</strong>！</p>
+                    <div class="victory-buttons">
+                        <button class="new-game-btn" onclick="continueGame()">继续挑战</button>
+                        <button class="new-game-btn" onclick="newGame()">重新开始</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <button class="new-game-btn" onclick="newGame()">新游戏</button>
+        </footer>
+    </div>
+    
+    <script src="game.js"></script>
+</body>
+</html>
