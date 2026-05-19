@@ -1,427 +1,280 @@
-// 游戏常量
-const GRID_SIZE = 4;
-const CELL_SIZE = 106.25;
-const CELL_GAP = 15;
-const WIN_NUMBER = 2048;
+// 游戏常量配置
+const TRACK_COUNT = 4;
+const TILE_HEIGHT = 125;
+const GAME_HEIGHT = 500;
+const INITIAL_SPEED = 2; // 初始下落速度（像素/帧）
+const SPEED_INCREMENT = 0.3; // 每级速度增加量
+const SPEED_LEVEL_THRESHOLD = 10; // 每多少分提升一级速度
 
 // 游戏状态
-let grid;
 let score = 0;
 let bestScore = 0;
-let hasWon = false;
-let gameOver = false;
+let currentSpeed = INITIAL_SPEED;
+let speedLevel = 1;
+let gameRunning = false;
+let animationId = null;
+let tiles = [];
 
 // DOM 元素
-const gameBoard = document.getElementById('game-board');
 const scoreElement = document.getElementById('score');
 const bestScoreElement = document.getElementById('best-score');
+const speedLevelElement = document.getElementById('speed-level');
 const gameOverlay = document.getElementById('game-overlay');
-const victoryOverlay = document.getElementById('victory-overlay');
 const finalScoreElement = document.getElementById('final-score');
+const tracks = [];
 
-// 初始化游戏
+// 初始化轨道数组
+for (let i = 0; i < TRACK_COUNT; i++) {
+    tracks.push(document.getElementById(`track-${i}`));
+}
+
+/**
+ * 初始化游戏
+ */
 function initGame() {
     // 加载最高分
-    bestScore = parseInt(localStorage.getItem('bestScore')) || 0;
+    bestScore = parseInt(localStorage.getItem('pianoTilesBestScore')) || 0;
     bestScoreElement.textContent = bestScore;
     
-    // 创建网格
-    createGrid();
-    
     // 开始新游戏
-    newGame();
+    restartGame();
 }
 
-// 创建网格容器
-function createGrid() {
-    const gridContainer = document.createElement('div');
-    gridContainer.className = 'grid-container';
+/**
+ * 重新开始游戏
+ */
+function restartGame() {
+    // 停止当前游戏
+    stopGame();
     
-    for (let i = 0; i < GRID_SIZE * GRID_SIZE; i++) {
-        const cell = document.createElement('div');
-        cell.className = 'grid-cell';
-        gridContainer.appendChild(cell);
-    }
-    
-    gameBoard.appendChild(gridContainer);
-}
-
-// 开始新游戏
-function newGame() {
-    grid = createEmptyGrid();
+    // 重置状态
     score = 0;
-    hasWon = false;
-    gameOver = false;
+    currentSpeed = INITIAL_SPEED;
+    speedLevel = 1;
+    tiles = [];
     
+    // 更新UI
     updateScore();
-    hideOverlays();
+    updateSpeedLevel();
     
-    // 添加初始方块
-    addRandomTile();
-    addRandomTile();
+    // 清空轨道
+    tracks.forEach(track => {
+        while (track.firstChild) {
+            track.removeChild(track.firstChild);
+        }
+    });
     
-    renderGrid();
+    // 隐藏游戏结束界面
+    gameOverlay.style.display = 'none';
+    
+    // 生成初始方块（填满游戏区域）
+    generateInitialTiles();
+    
+    // 开始游戏循环
+    gameRunning = true;
+    gameLoop();
 }
 
-// 创建空网格
-function createEmptyGrid() {
-    return Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(0));
+/**
+ * 停止游戏
+ */
+function stopGame() {
+    gameRunning = false;
+    if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+    }
 }
 
-// 添加随机方块
-function addRandomTile() {
-    const emptyCells = [];
+/**
+ * 生成初始方块
+ */
+function generateInitialTiles() {
+    const tilesPerTrack = Math.ceil(GAME_HEIGHT / TILE_HEIGHT) + 1;
     
-    for (let row = 0; row < GRID_SIZE; row++) {
-        for (let col = 0; col < GRID_SIZE; col++) {
-            if (grid[row][col] === 0) {
-                emptyCells.push({ row, col });
-            }
+    for (let trackIndex = 0; trackIndex < TRACK_COUNT; trackIndex++) {
+        for (let i = 0; i < tilesPerTrack; i++) {
+            const y = -TILE_HEIGHT * i;
+            const isBlack = Math.random() < 0.25; // 25%概率生成黑块
+            createTile(trackIndex, y, isBlack);
         }
     }
     
-    if (emptyCells.length > 0) {
-        const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-        grid[randomCell.row][randomCell.col] = Math.random() < 0.9 ? 2 : 4;
-    }
+    // 确保每一行至少有一个黑块（避免无解情况）
+    ensureValidInitialState();
 }
 
-// 渲染网格
-function renderGrid() {
-    // 清除现有方块
-    const tiles = gameBoard.querySelectorAll('.tile');
-    tiles.forEach(tile => tile.remove());
+/**
+ * 确保初始状态有效（每一行至少有一个黑块）
+ */
+function ensureValidInitialState() {
+    const rows = Math.ceil(GAME_HEIGHT / TILE_HEIGHT);
     
-    // 渲染每个方块
-    for (let row = 0; row < GRID_SIZE; row++) {
-        for (let col = 0; col < GRID_SIZE; col++) {
-            const value = grid[row][col];
-            if (value !== 0) {
-                createTile(value, row, col);
+    for (let row = 0; row < rows; row++) {
+        let hasBlack = false;
+        for (let trackIndex = 0; trackIndex < TRACK_COUNT; trackIndex++) {
+            const y = -TILE_HEIGHT * row;
+            const tile = tiles.find(t => t.trackIndex === trackIndex && Math.abs(t.y - y) < 1);
+            if (tile && tile.isBlack) {
+                hasBlack = true;
+                break;
+            }
+        }
+        
+        // 如果这一行没有黑块，随机选择一个轨道生成黑块
+        if (!hasBlack) {
+            const randomTrack = Math.floor(Math.random() * TRACK_COUNT);
+            const y = -TILE_HEIGHT * row;
+            
+            // 找到这一行的白块并转换为黑块
+            const tile = tiles.find(t => t.trackIndex === randomTrack && Math.abs(t.y - y) < 1);
+            if (tile) {
+                tile.isBlack = true;
+                tile.element.classList.remove('white');
+                tile.element.classList.add('black');
             }
         }
     }
 }
 
-// 创建方块元素
-function createTile(value, row, col) {
+/**
+ * 创建方块元素
+ */
+function createTile(trackIndex, y, isBlack) {
     const tile = document.createElement('div');
-    tile.className = `tile tile-${value}`;
-    tile.textContent = value;
-    
-    // 计算位置
-    const x = col * (CELL_SIZE + CELL_GAP) + CELL_GAP;
-    const y = row * (CELL_SIZE + CELL_GAP) + CELL_GAP;
-    
-    tile.style.left = `${x}px`;
+    tile.className = `tile ${isBlack ? 'black' : 'white'}`;
     tile.style.top = `${y}px`;
     
-    gameBoard.appendChild(tile);
+    // 添加点击事件
+    tile.addEventListener('click', () => handleTileClick(tile, trackIndex, isBlack));
+    
+    // 添加到DOM
+    tracks[trackIndex].appendChild(tile);
+    
+    // 保存到tiles数组
+    tiles.push({
+        element: tile,
+        trackIndex,
+        y,
+        isBlack
+    });
 }
 
-// 移动方块
-function move(direction) {
-    if (gameOver || (hasWon && !confirm('继续挑战更高分数吗？'))) {
-        return;
-    }
+/**
+ * 处理方块点击
+ */
+function handleTileClick(tileElement, trackIndex, isBlack) {
+    if (!gameRunning) return;
     
-    let moved = false;
-    
-    switch (direction) {
-        case 'up':
-            moved = moveUp();
-            break;
-        case 'down':
-            moved = moveDown();
-            break;
-        case 'left':
-            moved = moveLeft();
-            break;
-        case 'right':
-            moved = moveRight();
-            break;
-    }
-    
-    if (moved) {
+    if (isBlack) {
+        // 点击黑块：消除并得分
+        score += 1;
+        updateScore();
+        checkSpeedIncrease();
+        
+        // 添加点击动画
+        tileElement.classList.add('clicked');
+        
+        // 从数组和DOM中移除
         setTimeout(() => {
-            addRandomTile();
-            renderGrid();
-            
-            // 检查胜利条件
-            checkWin();
-            
-            // 检查游戏结束
-            if (!canMove()) {
-                gameOver = true;
-                showGameOver();
-            }
+            tileElement.remove();
+            tiles = tiles.filter(t => t.element !== tileElement);
         }, 150);
+    } else {
+        // 点击白块：游戏结束
+        gameOver();
     }
 }
 
-// 向上移动
-function moveUp() {
-    let moved = false;
-    
-    for (let col = 0; col < GRID_SIZE; col++) {
-        const column = [];
-        for (let row = 0; row < GRID_SIZE; row++) {
-            if (grid[row][col] !== 0) {
-                column.push(grid[row][col]);
-            }
-        }
-        
-        const merged = mergeColumn(column);
-        
-        for (let row = 0; row < GRID_SIZE; row++) {
-            const newValue = merged[row] || 0;
-            if (grid[row][col] !== newValue) {
-                moved = true;
-                grid[row][col] = newValue;
-            }
-        }
-    }
-    
-    return moved;
-}
-
-// 向下移动
-function moveDown() {
-    let moved = false;
-    
-    for (let col = 0; col < GRID_SIZE; col++) {
-        const column = [];
-        for (let row = GRID_SIZE - 1; row >= 0; row--) {
-            if (grid[row][col] !== 0) {
-                column.push(grid[row][col]);
-            }
-        }
-        
-        const merged = mergeColumn(column);
-        
-        for (let row = GRID_SIZE - 1; row >= 0; row--) {
-            const newValue = merged[GRID_SIZE - 1 - row] || 0;
-            if (grid[row][col] !== newValue) {
-                moved = true;
-                grid[row][col] = newValue;
-            }
-        }
-    }
-    
-    return moved;
-}
-
-// 向左移动
-function moveLeft() {
-    let moved = false;
-    
-    for (let row = 0; row < GRID_SIZE; row++) {
-        const rowValues = grid[row].filter(val => val !== 0);
-        const merged = mergeColumn(rowValues);
-        
-        for (let col = 0; col < GRID_SIZE; col++) {
-            const newValue = merged[col] || 0;
-            if (grid[row][col] !== newValue) {
-                moved = true;
-                grid[row][col] = newValue;
-            }
-        }
-    }
-    
-    return moved;
-}
-
-// 向右移动
-function moveRight() {
-    let moved = false;
-    
-    for (let row = 0; row < GRID_SIZE; row++) {
-        const rowValues = [...grid[row]].reverse().filter(val => val !== 0);
-        const merged = mergeColumn(rowValues);
-        
-        for (let col = GRID_SIZE - 1; col >= 0; col--) {
-            const newValue = merged[GRID_SIZE - 1 - col] || 0;
-            if (grid[row][col] !== newValue) {
-                moved = true;
-                grid[row][col] = newValue;
-            }
-        }
-    }
-    
-    return moved;
-}
-
-// 合并列/行
-function mergeColumn(arr) {
-    const merged = [];
-    let i = 0;
-    
-    while (i < arr.length) {
-        if (i + 1 < arr.length && arr[i] === arr[i + 1]) {
-            // 合并相同数字
-            const newValue = arr[i] * 2;
-            merged.push(newValue);
-            score += newValue;
-            i += 2;
-        } else {
-            merged.push(arr[i]);
-            i++;
-        }
-    }
-    
-    return merged;
-}
-
-// 检查胜利
-function checkWin() {
-    if (!hasWon) {
-        for (let row = 0; row < GRID_SIZE; row++) {
-            for (let col = 0; col < GRID_SIZE; col++) {
-                if (grid[row][col] === WIN_NUMBER) {
-                    hasWon = true;
-                    showVictory();
-                    updateBestScore();
-                    return;
-                }
-            }
-        }
-    }
-}
-
-// 检查是否还能移动
-function canMove() {
-    // 检查是否有空位
-    for (let row = 0; row < GRID_SIZE; row++) {
-        for (let col = 0; col < GRID_SIZE; col++) {
-            if (grid[row][col] === 0) {
-                return true;
-            }
-        }
-    }
-    
-    // 检查是否有相邻的相同数字
-    for (let row = 0; row < GRID_SIZE; row++) {
-        for (let col = 0; col < GRID_SIZE; col++) {
-            const current = grid[row][col];
-            
-            // 检查右边
-            if (col < GRID_SIZE - 1 && grid[row][col + 1] === current) {
-                return true;
-            }
-            
-            // 检查下边
-            if (row < GRID_SIZE - 1 && grid[row + 1][col] === current) {
-                return true;
-            }
-        }
-    }
-    
-    return false;
-}
-
-// 更新分数
+/**
+ * 更新分数显示
+ */
 function updateScore() {
     scoreElement.textContent = score;
 }
 
-// 更新最高分
-function updateBestScore() {
+/**
+ * 更新速度等级显示
+ */
+function updateSpeedLevel() {
+    speedLevelElement.textContent = speedLevel;
+}
+
+/**
+ * 检查是否需要提升速度
+ */
+function checkSpeedIncrease() {
+    const newLevel = Math.floor(score / SPEED_LEVEL_THRESHOLD) + 1;
+    if (newLevel > speedLevel) {
+        speedLevel = newLevel;
+        currentSpeed = INITIAL_SPEED + (speedLevel - 1) * SPEED_INCREMENT;
+        updateSpeedLevel();
+    }
+}
+
+/**
+ * 游戏主循环
+ */
+function gameLoop() {
+    if (!gameRunning) return;
+    
+    // 更新所有方块位置
+    tiles.forEach(tile => {
+        tile.y += currentSpeed;
+        tile.element.style.top = `${tile.y}px`;
+        
+        // 检查黑块是否落到底部
+        if (tile.isBlack && tile.y >= GAME_HEIGHT) {
+            gameOver();
+        }
+    });
+    
+    // 移除超出屏幕顶部的方块
+    tiles = tiles.filter(tile => tile.y < GAME_HEIGHT + TILE_HEIGHT);
+    
+    // 生成新方块（当最上面的方块进入屏幕时）
+    const topMostTile = tiles.reduce((min, t) => Math.min(min, t.y), Infinity);
+    if (topMostTile > -TILE_HEIGHT) {
+        generateNewRow();
+    }
+    
+    // 继续循环
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+/**
+ * 生成新的一行方块
+ */
+function generateNewRow() {
+    const blackTrackIndex = Math.floor(Math.random() * TRACK_COUNT);
+    
+    for (let trackIndex = 0; trackIndex < TRACK_COUNT; trackIndex++) {
+        const isBlack = trackIndex === blackTrackIndex;
+        createTile(trackIndex, -TILE_HEIGHT, isBlack);
+    }
+}
+
+/**
+ * 游戏结束
+ */
+function gameOver() {
+    stopGame();
+    
+    // 更新最高分
     if (score > bestScore) {
         bestScore = score;
         bestScoreElement.textContent = bestScore;
-        localStorage.setItem('bestScore', bestScore.toString());
+        localStorage.setItem('pianoTilesBestScore', bestScore.toString());
     }
-}
-
-// 显示胜利界面
-function showVictory() {
-    victoryOverlay.style.display = 'flex';
-    updateBestScore();
-}
-
-// 显示游戏结束界面
-function showGameOver() {
-    gameOverlay.style.display = 'flex';
+    
+    // 显示游戏结束界面
     finalScoreElement.textContent = score;
-    updateBestScore();
+    gameOverlay.style.display = 'flex';
 }
 
-// 隐藏所有覆盖层
-function hideOverlays() {
-    gameOverlay.style.display = 'none';
-    victoryOverlay.style.display = 'none';
-}
-
-// 继续游戏
-function continueGame() {
-    hideOverlays();
-    hasWon = false;
-}
-
-// 键盘事件处理
-function handleKeyDown(event) {
-    const keyMap = {
-        'ArrowUp': 'up',
-        'ArrowDown': 'down',
-        'ArrowLeft': 'left',
-        'ArrowRight': 'right',
-        'w': 'up',
-        'W': 'up',
-        's': 'down',
-        'S': 'down',
-        'a': 'left',
-        'A': 'left',
-        'd': 'right',
-        'D': 'right'
-    };
-    
-    const direction = keyMap[event.key];
-    if (direction) {
-        event.preventDefault();
-        move(direction);
-    }
-}
-
-// 触摸事件处理
-let touchStartX = 0;
-let touchStartY = 0;
-
-function handleTouchStart(event) {
-    touchStartX = event.touches[0].clientX;
-    touchStartY = event.touches[0].clientY;
-}
-
-function handleTouchEnd(event) {
-    const touchEndX = event.changedTouches[0].clientX;
-    const touchEndY = event.changedTouches[0].clientY;
-    
-    const deltaX = touchEndX - touchStartX;
-    const deltaY = touchEndY - touchStartY;
-    
-    const minSwipeDistance = 50;
-    
-    if (Math.abs(deltaX) > Math.abs(deltaY)) {
-        // 水平滑动
-        if (Math.abs(deltaX) > minSwipeDistance) {
-            move(deltaX > 0 ? 'right' : 'left');
-        }
-    } else {
-        // 垂直滑动
-        if (Math.abs(deltaY) > minSwipeDistance) {
-            move(deltaY > 0 ? 'down' : 'up');
-        }
-    }
-}
-
-// 初始化事件监听
-function initEventListeners() {
-    document.addEventListener('keydown', handleKeyDown);
-    gameBoard.addEventListener('touchstart', handleTouchStart);
-    gameBoard.addEventListener('touchend', handleTouchEnd);
-}
-
-// 页面加载完成后初始化游戏
+/**
+ * 页面加载完成后初始化
+ */
 document.addEventListener('DOMContentLoaded', () => {
     initGame();
-    initEventListeners();
 });
