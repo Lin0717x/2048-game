@@ -6,7 +6,7 @@
 
 body {
     font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -16,46 +16,44 @@ body {
 
 .container {
     width: 100%;
-    max-width: 400px;
-    background-color: #fff;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    max-width: 600px;
 }
 
 header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 15px;
+    margin-bottom: 20px;
 }
 
 .title {
-    font-size: 32px;
+    font-size: 36px;
     font-weight: bold;
-    color: #333;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 
 .scores {
     display: flex;
-    gap: 10px;
+    gap: 15px;
 }
 
 .score-box {
-    background-color: #4caf50;
-    padding: 8px 16px;
-    border-radius: 6px;
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    padding: 10px 20px;
+    border-radius: 8px;
     text-align: center;
-    min-width: 70px;
+    min-width: 85px;
+    box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
 }
 
 .score-box.best {
-    background-color: #ff9800;
+    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
 }
 
 .score-label {
     display: block;
-    font-size: 10px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.8);
     text-transform: uppercase;
     font-weight: bold;
@@ -63,156 +61,85 @@ header {
 
 .score-value {
     display: block;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: bold;
     color: #fff;
 }
 
-.game-info {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 15px;
-}
-
-.speed-indicator {
-    background-color: #f5f5f5;
-    padding: 8px 16px;
-    border-radius: 20px;
-}
-
-.speed-label {
-    font-size: 14px;
-    color: #666;
-    margin-right: 8px;
-}
-
-.speed-value {
-    font-size: 16px;
-    font-weight: bold;
-    color: #e91e63;
-}
-
 .game-board {
-    display: flex;
+    position: relative;
     background-color: #1a1a1a;
-    border-radius: 8px;
+    border-radius: 12px;
     overflow: hidden;
-    height: 500px;
-    position: relative;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
 }
 
-.track {
-    flex: 1;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
-    position: relative;
-    overflow: hidden;
+#game-canvas {
+    display: block;
+    width: 100%;
+    background: linear-gradient(180deg, #0f0f0f 0%, #1a1a1a 100%);
 }
 
-.track:first-child {
-    border-left: none;
-}
-
-.track:last-child {
-    border-right: none;
-}
-
-.tile {
+.game-overlay,
+.victory-overlay {
     position: absolute;
-    left: 0;
-    right: 0;
-    height: 125px;
-    cursor: pointer;
-    transition: opacity 0.1s;
-}
-
-.tile.black {
-    background-color: #1a1a1a;
-    border-bottom: 2px solid #333;
-}
-
-.tile.white {
-    background-color: #fff;
-    border-bottom: 2px solid #eee;
-}
-
-.tile:hover {
-    opacity: 0.8;
-}
-
-.tile.clicked {
-    animation: click-effect 0.15s ease-out;
-}
-
-@keyframes click-effect {
-    0% {
-        transform: scale(1);
-    }
-    50% {
-        transform: scale(0.95);
-    }
-    100% {
-        transform: scale(1);
-        opacity: 0;
-    }
-}
-
-.game-overlay {
-    position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.7);
+    background-color: rgba(0, 0, 0, 0.85);
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 1000;
+    z-index: 100;
 }
 
 .overlay-content {
-    background-color: #fff;
-    padding: 40px;
-    border-radius: 16px;
     text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    padding: 40px;
 }
 
 .overlay-content h2 {
-    font-size: 42px;
-    color: #e91e63;
+    font-size: 48px;
+    color: #fff;
     margin-bottom: 20px;
+    text-shadow: 0 2px 20px rgba(255, 255, 255, 0.3);
+}
+
+.victory-overlay .overlay-content h2 {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
 .overlay-content p {
-    font-size: 20px;
-    color: #333;
-    margin-bottom: 25px;
+    font-size: 22px;
+    color: #ccc;
+    margin-bottom: 30px;
 }
 
 .overlay-content p span {
     font-weight: bold;
-    color: #4caf50;
+    color: #4facfe;
 }
 
 .restart-btn {
-    background-color: #667eea;
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
     color: #fff;
     border: none;
-    border-radius: 8px;
-    padding: 14px 32px;
-    font-size: 16px;
+    border-radius: 10px;
+    padding: 16px 40px;
+    font-size: 18px;
     font-weight: bold;
     cursor: pointer;
-    transition: all 0.2s;
-    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    transition: all 0.3s;
+    box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
 }
 
 .restart-btn:hover {
-    background-color: #764ba2;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(79, 172, 254, 0.5);
 }
 
 footer {
@@ -225,29 +152,28 @@ footer {
 }
 
 .instructions p {
-    font-size: 13px;
-    color: #666;
-    margin-bottom: 5px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.7);
 }
 
 footer .restart-btn {
     width: 100%;
+    max-width: 250px;
+    display: block;
+    margin: 0 auto;
 }
 
-@media (max-width: 420px) {
-    .container {
-        padding: 15px;
-    }
-    
+@media (max-width: 620px) {
     .title {
-        font-size: 24px;
+        font-size: 28px;
     }
     
-    .game-board {
-        height: 450px;
+    .score-box {
+        padding: 8px 15px;
+        min-width: 70px;
     }
     
-    .tile {
-        height: 112.5px;
+    .score-value {
+        font-size: 20px;
     }
 }

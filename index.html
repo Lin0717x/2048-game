@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>别踩白块 - Piano Tiles</title>
+    <title>打砖块 - Breakout</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1 class="title">别踩白块</h1>
+            <h1 class="title">打砖块</h1>
             <div class="scores">
                 <div class="score-box">
                     <span class="score-label">分数</span>
@@ -22,34 +22,31 @@
             </div>
         </header>
         
-        <div class="game-info">
-            <div class="speed-indicator">
-                <span class="speed-label">速度等级:</span>
-                <span class="speed-value" id="speed-level">1</span>
-            </div>
-        </div>
-        
         <main>
             <div class="game-board" id="game-board">
-                <div class="track" id="track-0"></div>
-                <div class="track" id="track-1"></div>
-                <div class="track" id="track-2"></div>
-                <div class="track" id="track-3"></div>
-            </div>
-            
-            <div class="game-overlay" id="game-overlay" style="display: none;">
-                <div class="overlay-content">
-                    <h2 id="overlay-title">游戏结束</h2>
-                    <p id="overlay-message">最终得分: <span id="final-score">0</span></p>
-                    <button class="restart-btn" onclick="restartGame()">重新开始</button>
+                <canvas id="game-canvas"></canvas>
+                
+                <div class="game-overlay" id="game-overlay" style="display: none;">
+                    <div class="overlay-content">
+                        <h2 id="overlay-title">游戏结束</h2>
+                        <p id="overlay-message">最终得分: <span id="final-score">0</span></p>
+                        <button class="restart-btn" onclick="restartGame()">重新开始</button>
+                    </div>
+                </div>
+                
+                <div class="victory-overlay" id="victory-overlay" style="display: none;">
+                    <div class="overlay-content">
+                        <h2>🎉 恭喜通关！</h2>
+                        <p>最终得分: <span id="victory-score">0</span></p>
+                        <button class="restart-btn" onclick="restartGame()">再来一局</button>
+                    </div>
                 </div>
             </div>
         </main>
         
         <footer>
             <div class="instructions">
-                <p>🎹 点击黑色方块消除得分</p>
-                <p>⚠️ 点击白色方块或黑色方块落到底部则游戏结束</p>
+                <p>⌨️ 使用 <strong>← →</strong> 方向键或 <strong>鼠标</strong> 控制挡板</p>
             </div>
             <button class="restart-btn" onclick="restartGame()">新游戏</button>
         </footer>
